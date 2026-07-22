@@ -1,0 +1,28 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: Ruff
+        entry: python -m ruff check
+        language: system
+        types: [python]
+      - id: dependency-lock
+        name: Verify exact dependency lock
+        entry: python scripts/verify_dependency_lock.py
+        language: system
+        pass_filenames: false
+      - id: dependency-boundaries
+        name: Dependency boundary check
+        entry: python scripts/dependency_boundary_check.py
+        language: system
+        pass_filenames: false
+      - id: circular-imports
+        name: Circular import check
+        entry: python scripts/circular_import_check.py
+        language: system
+        pass_filenames: false
+      - id: miniapp-js
+        name: Mini App JavaScript syntax
+        entry: node scripts/check_miniapp_js.js
+        language: system
+        pass_filenames: false

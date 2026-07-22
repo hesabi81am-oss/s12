@@ -1,0 +1,87 @@
+{
+  "version": "8.3.4-rc1",
+  "release_channel": "candidate",
+  "created_at": "2026-07-22T21:24:42.383447+00:00",
+  "source_sha256": "4237f53247392cc6cac19660274ac0b6aceecf900858a62ca710cbb007a67d55",
+  "commit_sha": "local-railway-config-number-fix",
+  "docker_image_digest": null,
+  "platform": "Windows-10-10.0.19044-SP0",
+  "python": "3.12.13",
+  "python_implementation": "CPython",
+  "pip": "pip 25.0.1 from C:\\Users\\Amir\\Documents\\Codex\\2026-07-22\\new-chat\\work\\sentinel-venv\\Lib\\site-packages\\pip (python 3.12)",
+  "dependency_lock": {
+    "schema_version": 1,
+    "python_target": "3.12",
+    "complete_transitive_lock": false,
+    "hashes_required": false,
+    "generated_by": "direct-pin-release-candidate",
+    "reason": "A complete transitive hash lock must be generated and verified in a connected Python 3.12 Linux environment before production attestation."
+  },
+  "automated_tests_discovered": 234,
+  "automated_tests_executed": 234,
+  "tests_passed": 232,
+  "tests_skipped": 2,
+  "tests_failed": 0,
+  "telegram_handlers": 434,
+  "telegram_handlers_source": "application_build",
+  "telegram_test_runtime": "real_python_telegram_bot",
+  "line_coverage_percent": 28,
+  "critical_path_coverage_percent": 72,
+  "candidate_thresholds": {
+    "line_coverage_percent": 24,
+    "critical_path_coverage_percent": 72
+  },
+  "production_thresholds": {
+    "line_coverage_percent": 40,
+    "critical_path_coverage_percent": 85
+  },
+  "validation": {
+    "compile": true,
+    "pytest_collect": true,
+    "pytest": true,
+    "coverage_run": true,
+    "coverage": true,
+    "critical_coverage": true,
+    "coverage_data": true,
+    "application_build": true,
+    "dependency_lock": true,
+    "dependency_boundaries": true,
+    "circular_imports": true,
+    "security_scan": true,
+    "offline_smoke": true,
+    "load_smoke": true,
+    "webapp_assets": true,
+    "javascript": true
+  },
+  "deferred_validation": {
+    "ruff": {
+      "status": "not_run",
+      "reason": "Ruff unavailable locally"
+    },
+    "bandit": {
+      "status": "not_run",
+      "reason": "Bandit unavailable locally"
+    },
+    "mypy": {
+      "status": "not_run",
+      "reason": "Mypy unavailable locally"
+    },
+    "dependency_hash_lock": {
+      "status": "incomplete",
+      "reason": "generate a complete Python 3.12 transitive lock with hashes before production"
+    },
+    "docker_build_no_cache": {
+      "status": "not_run",
+      "reason": "Docker is unavailable or the post-build attestation has not been recorded"
+    },
+    "docker_image_digest": {
+      "status": "not_recorded",
+      "reason": "image digest is assigned after image build"
+    }
+  },
+  "artifacts": {
+    "junit": "quality-artifacts/junit.xml",
+    "coverage_xml": "quality-artifacts/coverage.xml",
+    "coverage_json": "quality-artifacts/coverage.json"
+  }
+}

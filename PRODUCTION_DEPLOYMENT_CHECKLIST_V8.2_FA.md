@@ -1,0 +1,23 @@
+# چک‌لیست Production نسخه 8.2
+
+- [ ] Lock کامل Transitive همراه Hash ساخته شد.
+- [ ] `verify_dependency_lock.py --require-hashes` پاس شد.
+- [ ] تمام Secretها مستقل و تصادفی هستند.
+- [ ] PostgreSQL و Redis واقعی متصل‌اند.
+- [ ] S3 خصوصی، HTTPS و Encryption فعال است.
+- [ ] Backup قبل از Migration ثبت شده است.
+- [ ] تمام تست‌ها با PTB واقعی پاس شدند.
+- [ ] Coverage کل حداقل ۴۰٪ است.
+- [ ] Coverage مالی حداقل ۸۵٪ است.
+- [ ] Ruff، Bandit و Mypy پاس شدند.
+- [ ] Docker Build بدون Cache پاس شد.
+- [ ] Container با User غیر Root و `umask 077` اجرا شد.
+- [ ] `/healthz` و `/readyz` پاس شدند.
+- [ ] Webhook Secret و Payload Limits تست شدند.
+- [ ] Mini App داخل Telegram تست شد.
+- [ ] پرداخت، Receipt، Approval، Rejection و VIP تست شدند.
+- [ ] Backup/Restore Drill پاس شد.
+- [ ] Restart، Rolling Deploy و Rollback پاس شدند.
+- [ ] دو Replica و Failover Redis تست شدند.
+- [ ] Commit SHA و Image Digest ثبت شدند.
+- [ ] Production Quality Proof بدون Deferred صادر شد.

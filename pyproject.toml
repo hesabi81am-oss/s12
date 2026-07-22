@@ -1,0 +1,30 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = [
+  ".git", ".pytest_cache", ".ruff_cache", ".venv", "venv", "__pycache__",
+  "logs", "backups", "sentinel_runtime.zip"
+]
+
+[tool.ruff.lint]
+select = ["E4", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+# Telegram feature modules intentionally receive their shared namespace at
+# runtime from bot_runtime.shared. Static F821 checks cannot model that
+# declarative injection, while build-check and handler registry tests do.
+"bot_runtime/*.py" = ["F821", "F401", "F811", "E402"]
+# Compatibility facade imports are deliberately visible to old integrations.
+"bot.py" = ["E402", "F401"]
+# Historical release tests keep broad asset helper imports for compatibility.
+"tests/*.py" = ["F401", "E402"]
+
+[tool.mypy]
+python_version = "3.12"
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+check_untyped_defs = true
+ignore_missing_imports = true
+exclude = "^(bot_runtime|tests)/"

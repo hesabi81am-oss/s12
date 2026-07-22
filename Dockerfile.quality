@@ -1,0 +1,109 @@
+# syntax=docker/dockerfile:1.7
+# CI quality image: full tests, coverage, lint, security and release gates.
+ARG PYTHON_IMAGE=python:3.12.13-slim-bookworm
+FROM ${PYTHON_IMAGE} AS base
+
+ARG PIP_VERSION=25.1.1
+ARG SETUPTOOLS_VERSION=80.9.0
+ARG WHEEL_VERSION=0.45.1
+ARG REQUIRE_HASH_LOCK=0
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    TZ=Asia/Tehran
+
+WORKDIR /app
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates \
+        fonts-dejavu-core \
+        gosu \
+        nodejs \
+        tzdata \
+    && rm -rf /var/lib/apt/lists/* \
+    && addgroup --system sentinel \
+    && adduser --system --ingroup sentinel sentinel
+
+COPY requirements.txt requirements.lock.txt DEPENDENCY_LOCK_STATUS.json ./
+RUN python -m pip install \
+        "pip==${PIP_VERSION}" \
+        "setuptools==${SETUPTOOLS_VERSION}" \
+        "wheel==${WHEEL_VERSION}" \
+    && if [ "${REQUIRE_HASH_LOCK}" = "1" ]; then \
+         python -m pip install --no-cache-dir --require-hashes -r requirements.lock.txt; \
+       else \
+         python -m pip install --no-cache-dir -r requirements.lock.txt; \
+       fi \
+    && python -m pip check
+
+FROM base AS quality
+
+ARG QUALITY_LINE_COVERAGE_MIN=24
+ARG QUALITY_CRITICAL_COVERAGE_MIN=72
+
+COPY requirements-dev.txt requirements-dev.lock.txt requirements.in requirements-dev.in pyproject.toml pytest.ini ./
+RUN if [ "${REQUIRE_HASH_LOCK}" = "1" ]; then \
+      python -m pip install --no-cache-dir --require-hashes -r requirements-dev.lock.txt; \
+    else \
+      python -m pip install --no-cache-dir -r requirements-dev.txt; \
+    fi \
+    && python -m pip check
+
+COPY sentinel_runtime.zip sentinel_runtime.zip.sha256 restore_runtime.py ./
+COPY QUALITY_PROOF.json RELEASE_MANIFEST.json VERSION ./
+COPY tests tests
+COPY scripts scripts
+COPY .github .github
+COPY Dockerfile .dockerignore .pre-commit-config.yaml railway.toml DEPENDENCY_LOCK_STATUS.json requirements.in requirements-dev.in requirements.txt requirements.lock.txt requirements-dev.txt requirements-dev.lock.txt pyproject.toml pytest.ini ./
+
+RUN mkdir -p /app/artifacts \
+    && python /app/restore_runtime.py --target /app --bundle /app/sentinel_runtime.zip \
+    && python -m compileall -q /app/main.py /app/bot.py /app/config.py /app/bot_runtime /app/core /app/modules /app/services /app/repositories /app/handlers /app/jobs /app/ui /app/tests \
+    && python -m pytest -q --junitxml=/app/artifacts/junit.xml \
+    && python -m coverage run --branch --source=bot_runtime,core,modules,services,repositories,handlers,jobs,ui -m pytest -q \
+    && python -m coverage report --skip-covered --fail-under=${QUALITY_LINE_COVERAGE_MIN} \
+    && python -m coverage report --fail-under=${QUALITY_CRITICAL_COVERAGE_MIN} modules/prop_rules_v2/engine.py repositories/v2/commerce.py repositories/v2/idempotency.py repositories/v2/journal.py repositories/v2/positions.py repositories/v2/signals.py services/vip_entitlement_projection.py \
+    && python -m coverage xml -o /app/artifacts/coverage.xml \
+    && python -m coverage json -o /app/artifacts/coverage.json \
+    && python -m ruff check . \
+    && python -m bandit -q -r main.py bot.py config.py core modules services repositories bot_runtime handlers jobs scripts ui \
+    && python -m mypy core/async_runtime.py core/connection_limits.py core/storage/engine.py modules/receipt_storage.py scripts/quality_utils.py scripts/release_gate.py \
+    && python /app/scripts/dependency_boundary_check.py \
+    && python /app/scripts/circular_import_check.py \
+    && node /app/scripts/check_miniapp_js.js \
+    && python /app/scripts/verify_dependency_lock.py \
+    && python /app/scripts/release_gate.py --container-quality \
+    && python /app/main.py --check \
+    && printf 'quality-passed\n' > /app/QUALITY_STAGE_PASSED
+
+FROM base AS runtime
+
+# This COPY creates an explicit dependency on the quality stage. A failed test,
+# Ruff, Bandit, JavaScript check, release gate, or application build aborts the image.
+COPY --from=quality /app/QUALITY_STAGE_PASSED /app/QUALITY_STAGE_PASSED
+COPY --from=quality /app/artifacts /app/quality-artifacts
+
+COPY sentinel_runtime.zip sentinel_runtime.zip.sha256 restore_runtime.py ./
+COPY QUALITY_PROOF.json RELEASE_MANIFEST.json VERSION DEPENDENCY_LOCK_STATUS.json requirements.lock.txt ./
+COPY Dockerfile railway.toml Procfile .dockerignore ./
+
+RUN python /app/restore_runtime.py --target /app --bundle /app/sentinel_runtime.zip \
+    && python -m compileall -q /app/main.py /app/bot.py /app/config.py /app/bot_runtime /app/core /app/modules /app/services /app/repositories /app/handlers /app/jobs /app/ui \
+    && test -f /app/QUALITY_STAGE_PASSED \
+    && python /app/main.py --check
+
+RUN mkdir -p /app/data/backups /app/logs \
+    && chmod 0755 /app/scripts/docker-entrypoint.sh \
+    && ln -sf /app/scripts/docker-entrypoint.sh /usr/local/bin/sentinel-entrypoint \
+    && chown -R sentinel:sentinel /app
+
+ENTRYPOINT ["/usr/local/bin/sentinel-entrypoint"]
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=5 \
+  CMD ["python", "scripts/healthcheck.py", "--max-age", "240"]
+
+CMD ["python", "main.py"]
